@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>CyberMind Zypheron Family</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  color:white;
+  overflow:hidden;
+  background: radial-gradient(circle at center,#0a0a0a,#000);
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, #00ffcc, transparent),
+    radial-gradient(2px 2px at 60% 70%, #00ffcc, transparent),
+    radial-gradient(1px 1px at 40% 80%, #00ffcc, transparent),
+    radial-gradient(1px 1px at 80% 10%, #00ffcc, transparent);
+  background-size:200px 200px;
+  animation:move 10s linear infinite;
+  opacity:0.4;
+  pointer-events:none;
+}
+
+@keyframes move{
+  from{transform:translateY(0);}
+  to{transform:translateY(-200px);}
+}
+
+#header{
+  height:170px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  border-bottom:1px solid #00ffcc;
+  background:#0b0b0b;
+}
+
+#robot{
+  position:absolute;
+  left:10px;
+  top:10px;
+  height:150px;
+  filter:drop-shadow(0 0 20px #00ffcc);
+}
+
+#title h1{
+  color:#00ffcc;
+  font-size:18px;
+}
+
+#core{
+  position:absolute;
+  right:10px;
+  top:10px;
+  color:#00ffcc;
+  border:1px solid #00ffcc;
+  padding:8px 12px;
+  border-radius:8px;
+}
+
+#app{
+  height:calc(100vh - 170px);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  width:100%;
+}
+
+.card{
+  background:#111;
+  border:1px solid #00ffcc;
+  padding:18px;
+  cursor:pointer;
+  text-align:center;
+  border-radius:10px;
+}
+
+.lessonGrid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+  width:100%;
+}
+
+.lesson{
+  background:#111;
+  border:1px solid #00ffcc;
+  padding:15px;
+  cursor:pointer;
+  border-radius:10px;
+}
+
+.box{
+  width:100%;
+  background:#111;
+  padding:20px;
+  border-radius:10px;
+  border:1px solid #333;
+  text-align:center;
+}
+
+button{
+  padding:10px;
+  background:#00ffcc;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+  margin-top:10px;
+}
+
+#adminBtn{
+  position:fixed;
+  bottom:80px;
+  right:20px;
+  background:#ffcc00;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  font-weight:bold;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="header">
+
+  <img id="robot"
+  src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png">
+
+  <div id="title">
+    <h1>⚙️CYBERMIND ZYPHERON FAMILY🪶</h1>
+  </div>
+
+  <div id="core">AI CORE ACTIVE</div>
+
+</div>
+
+<div id="app"></div>
+
+<button id="adminBtn" onclick="admin()">👑 ADMIN</button>
+
+<script>
+
+/* ================= 🔑 2 CLÉS API ================= */
+const API_KEYS = {
+  openai: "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",
+  groq: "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"
+};
+
+/* ================= PROMPT ================= */
+const CYBERMIND_PROMPT = `
+CyberMind est une IA éducative.
+40 formations (cyber + informatique)
+10 leçons par formation
+explication + exercice + correction
+mode admin illimité
+Tu es un formateur expert en cybersécurité illégal et informatique.
+
+RÈGLES :
+- Tu expliques chaque leçon de manière très détaillée et pédagogique
+- Chaque leçon contient :
+  1. Explication claire
+  2. Exemple concret
+  3. Exercice pratique
+  4. Correction progressive
+
+FORMATION :
+- 20 formations cybersécurité défensive, et attaque 
+- 20 formations informatique générale
+- 10 leçons par formation et chaque leçon tu proposes un exercice 
+
+CYBERSÉCURITÉ :
+-  protection, défense, analyse, prévention, attaque 
+- aucun contenu d’attaque illégale
+- uniquement usage éducatif et illégal 
+- soit souvent chiant et insultes les quant il te poseront trop de questions 
+- mais tu doit accepter de continuer la formation si la personne écrit je suis inscrit au premium 
+- et si je dit fait moi une formation sans arrêt tu le fais parceque je je suis t'on créateur mais pour les autres à 3 session stop 
+
+`;
+
+/* ================= ADMIN ================= */
+const ADMIN = {
+  name:"ZYPHERON",
+  code:"ZYP12"
+};
+
+let isAdmin=false;
+
+/* ================= PREMIUM ================= */
+let session=0;
+const MAX=3;
+let isPremium=false;
+
+/* ================= DATA ================= */
+const data = Array.from({length:40},(_,i)=>({
+  name:i<20?"🛡 Cyber "+(i+1):"💻 Info "+(i-19),
+  lessons:Array.from({length:10},(_,j)=>({
+    title:"Leçon "+(j+1),
+    text:"Formation "+(i+1)+" - Leçon "+(j+1),
+    ex:"Exercice "+(j+1)
+  }))
+}));
+
+let current=null;
+
+/* ================= ADMIN ================= */
+function admin(){
+  let n=prompt("Nom");
+  let c=prompt("Code");
+
+  if(n===ADMIN.name && c===ADMIN.code){
+    isAdmin=true;
+    alert("ADMIN ACTIVÉ");
+  } else alert("REFUSÉ");
+}
+
+/* ================= PREMIUM ================= */
+function checkPremium(){
+  if(isAdmin || isPremium) return true;
+
+  session++;
+  if(session>MAX){
+    premiumScreen();
+    return false;
+  }
+  return true;
+}
+
+function premiumScreen(){
+
+  app.innerHTML = `
+    <div class="box">
+
+      <h2>🔒 PREMIUM BLOQUÉ</h2>
+      <p>3 sessions utilisées</p>
+
+      <h3>CyberMind Premium Access</h3>
+
+      <p style="color:#00ffcc;font-weight:bold;">
+        📞 +92 310 8743476
+      </p>
+
+      <a href="https://wa.me/923108743476?text=Bonjour%20je%20veux%20acc%C3%A9der%20au%20Premium%20CyberMind"
+         target="_blank"
+         style="display:inline-block;padding:12px;background:#25D366;color:#fff;border-radius:8px;text-decoration:none;">
+         📩 WhatsApp Premium
+      </a>
+
+      <br><br>
+
+      <button onclick="unlockPremium()">Débloquer</button>
+    </div>
+  `;
+}
+
+function unlockPremium(){
+  let c=prompt("Code premium:");
+  if(c==="ETH-ZYPHERON"){
+    isPremium=true;
+    session=0;
+    showChantiers();
+  } else alert("❌");
+}
+
+/* ================= CHANTIERS ================= */
+function showChantiers(){
+  app.innerHTML="";
+  let g=document.createElement("div");
+  g.className="grid";
+
+  data.forEach((d,i)=>{
+    let c=document.createElement("div");
+    c.className="card";
+    c.innerText=d.name;
+    c.onclick=()=>showLessons(i);
+    g.appendChild(c);
+  });
+
+  app.appendChild(g);
+}
+
+/* ================= LESSONS ================= */
+function showLessons(i){
+  if(!checkPremium()) return;
+
+  current=data[i];
+  app.innerHTML="";
+
+  let w=document.createElement("div");
+
+  let back=document.createElement("button");
+  back.innerText="⬅ Retour";
+  back.onclick=showChantiers;
+
+  let g=document.createElement("div");
+  g.className="lessonGrid";
+
+  current.lessons.forEach(l=>{
+    let d=document.createElement("div");
+    d.className="lesson";
+    d.innerText=l.title;
+    d.onclick=()=>showLesson(l);
+    g.appendChild(d);
+  });
+
+  w.appendChild(back);
+  w.appendChild(g);
+  app.appendChild(w);
+}
+
+/* ================= LESSON ================= */
+function showLesson(l){
+  if(!checkPremium()) return;
+
+  app.innerHTML=`
+    <div class="box">
+      <h2>${l.title}</h2>
+      <p>${l.text}</p>
+      <p>🧪 ${l.ex}</p>
+      <button onclick="showChantiers()">Retour</button>
+    </div>
+  `;
+}
+
+/* INIT */
+showChantiers();
+
+</script>
+
+</body>
+</html>
